@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090a0b">
+  <title>Legacy FFA — Kits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="nav">
+    <a class="brand" href="#" aria-label="Legacy FFA home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17L20 3Z"/><path d="m20 10 8 4.5v10L20 29l-8-4.5v-10L20 10Z"/></svg>
+      </span>
+      <span>LEGACY <b>FFA</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a class="active" href="#kits">Kits</a>
+      <a href="#features">Perks</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <button class="cart-button" id="cartButton" type="button" aria-label="Open cart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
+      <span>Cart</span>
+      <b id="cartCount">0</b>
+    </button>
+    <button class="admin-button" id="adminButton" type="button" aria-label="Open store editor">Edit</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> Season 04 is live</div>
+          <h1>Choose your<br><em>kit.</em></h1>
+          <p>Claim powerful loadouts and dominate the arena.<br>Activate instantly with your in-game username.</p>
+          <a class="primary-link" href="#kits">Browse kits <span>↓</span></a>
+        </div>
+        <div class="hero-art" aria-label="Armored knight illustration">
+          <div class="sun"></div>
+          <div class="armor">
+            <div class="horn left"></div>
+            <div class="horn right"></div>
+            <div class="helmet">
+              <div class="crest"></div>
+              <div class="visor"></div>
+              <div class="cheek left-cheek"></div>
+              <div class="cheek right-cheek"></div>
+            </div>
+            <div class="pauldron left-shoulder"></div>
+            <div class="pauldron right-shoulder"></div>
+            <div class="chest"><div class="rune">◆</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div><strong>2.4K</strong><span>Players online</span></div>
+        <div><strong>18.9K</strong><span>Kits claimed</span></div>
+        <div><strong>&lt;30s</strong><span>Delivery time</span></div>
+      </div>
+    </section>
+
+    <section class="store" id="kits">
+      <div class="section-heading">
+        <div>
+          <span class="section-index">01</span>
+          <h2>Available kits</h2>
+        </div>
+        <div class="category-tabs" role="tablist" aria-label="Kit category">
+          <button class="active" type="button" data-filter="all">All kits</button>
+          <button type="button" data-filter="popular">Popular</button>
+          <button type="button" data-filter="premium">Premium</button>
+        </div>
+      </div>
+      <div class="kit-grid" id="kitGrid"></div>
+    </section>
+
+    <section class="features" id="features">
+      <article>
+        <span class="feature-number">01</span>
+        <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div>
+        <h3>Instant delivery</h3>
+        <p>Kits are activated as soon as payment is confirmed.</p>
+      </article>
+      <article>
+        <span class="feature-number">02</span>
+        <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/><path d="m8 12 2.5 2.5L16.5 8"/></svg></div>
+        <h3>Secure checkout</h3>
+        <p>Encrypted payment processing with verified purchases.</p>
+      </article>
+      <article>
+        <span class="feature-number">03</span>
+        <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8"/></svg></div>
+        <h3>One-time purchase</h3>
+        <p>No subscriptions. Purchase once and keep it forever.</p>
+      </article>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="section-heading"><div><span class="section-index">02</span><h2>FAQ</h2></div></div>
+      <details><summary>How fast will I receive my kit?<span>+</span></summary><p>Delivered automatically after payment confirmation, usually within 30 seconds.</p></details>
+      <details><summary>What is my in-game username?<span>+</span></summary><p>Use your exact Java or Bedrock server username. It is where the kit items and unlocks will be sent.</p></details>
+      <details><summary>Can I change my kit later?<span>+</span></summary><p>Yes. Open a support ticket and our team can help with any eligible purchase adjustment.</p></details>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+  <aside class="cart-panel" id="cartPanel" aria-label="Shopping cart" aria-hidden="true">
+    <div class="cart-header">
+      <div><span>Your cart</span><b id="cartItemsLabel">0 items</b></div>
+      <button id="closeCart" type="button" aria-label="Close cart">×</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer">
+      <div class="total"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
+      <button class="checkout-button" id="checkoutButton" type="button">Proceed to checkout <span>→</span></button>
+      <p>Secure checkout through PayPal</p>
+    </div>
+  </aside>
+
+  <aside class="admin-panel" id="adminPanel" aria-label="Store editor" aria-hidden="true">
+    <div class="cart-header">
+      <div><span>Store editor</span><b>Changes save locally</b></div>
+      <button id="closeAdmin" type="button" aria-label="Close store editor">×</button>
+    </div>
+    <div class="admin-body">
+      <label for="storeName">Store name</label>
+      <input id="storeName" type="text" maxlength="30" value="LEGACY FFA">
+      <label for="heroTitle">Hero title</label>
+      <input id="heroTitle" type="text" maxlength="30" value="Choose your kit">
+      <div class="admin-kits-heading"><span>Edit kits</span><button id="addKit" type="button">+ Add kit</button></div>
+      <div id="adminKitList"></div>
+    </div>
+    <div class="admin-footer">
+      <button class="checkout-button" id="saveAdmin" type="button">Save changes <span>→</span></button>
+      <button class="reset-button" id="resetAdmin" type="button">Reset to defaults</button>
+    </div>
+  </aside>
+
+  <div class="checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" aria-hidden="true">
+    <button class="modal-close" id="closeModal" type="button" aria-label="Close checkout">×</button>
+    <span class="modal-kicker">Final step</span>
+    <h2 id="checkoutTitle">Activate your kit</h2>
+    <p>Enter the username that should receive the kit in-game.</p>
+    <form id="checkoutForm">
+      <label for="username">In-game username</label>
+      <input id="username" name="username" type="text" placeholder="SteveMinecraft" minlength="3" maxlength="16" required>
+      <label for="email">Email receipt</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com" required>
+      <div class="order-summary">
+        <span>Order total</span>
+        <strong id="modalTotal">$0.00</strong>
+      </div>
+      <button class="pay-button" type="submit">Continue to secure payment <span>→</span></button>
+      <small>You will continue to PayPal to complete payment.</small>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Added to cart</div>
+  <script src="script.js"></script>
+</body>
+</html>
