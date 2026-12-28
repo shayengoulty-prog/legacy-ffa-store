@@ -1,3 +1,5 @@
+import { firebaseConfig, firebaseConfigured, ownerUid } from "./firebase-config.js";
+
 const defaultKits = [
   { id: "berserker", name: "Berserker", tagline: "Pure aggression", price: 4.99, category: "popular", badge: "Popular", glow: "rgba(255,105,52,.24)", icon: "sword" },
   { id: "warden", name: "Warden", tagline: "Built to last", price: 7.99, category: "premium", badge: "Premium", glow: "rgba(173,196,255,.16)", icon: "shield" },
@@ -6,12 +8,11 @@ const defaultKits = [
 ];
 
 const defaultStore = { name: "LEGACY FFA", heroTitle: "Choose your" };
-let savedStore = null;
-try {
-  savedStore = JSON.parse(localStorage.getItem("legacy-ffa-store"));
-} catch {}
-let kits = savedStore?.kits?.length ? savedStore.kits : defaultKits.map(kit => ({ ...kit }));
-let storeSettings = savedStore?.settings ? { ...defaultStore, ...savedStore.settings } : { ...defaultStore };
+let kits = defaultKits.map(kit => ({ ...kit }));
+let storeSettings = { ...defaultStore };
+let firebaseAuth;
+let firebaseDb;
+let isOwner = false;
 
 const icons = {
   sword: `<svg viewBox="0 0 120 120"><g fill="none" stroke="#aeb5b1" stroke-width="5" stroke-linejoin="round"><path d="m85 18-12 12-42 58 12 12 42-58 12-12Z" fill="#3a403e"/><path d="m31 88 16 16M43 76l23 23"/><path d="m31 88 16 16" stroke="#d4ff3f"/></g><circle cx="39" cy="96" r="7" fill="#171918" stroke="#d4ff3f"/></svg>`,
@@ -32,14 +33,14 @@ function renderKits(filter = "all") {
     const hidden = filter !== "all" && kit.category !== filter;
     return `<article class="kit-card ${hidden ? "hidden" : ""}" style="--kit-glow:${kit.glow}">
       <div class="kit-top">
-        <span class="kit-badge ${kit.category === "popular" ? "popular" : ""}">${kit.badge}</span>
+        <span class="kit-badge ${kit.category === "popular" ? "popular" : ""}">${escapeHtml(kit.badge)}</span>
         <div class="kit-icon">${icons[kit.icon]}</div>
       </div>
       <div class="kit-info">
-        <h3>${kit.name}</h3>
-        <p>${kit.tagline}</p>
+        <h3>${escapeHtml(kit.name)}</h3>
+        <p>${escapeHtml(kit.tagline)}</p>
         <strong class="kit-price">$${kit.price.toFixed(2)}</strong>
-        <button class="add-button" type="button" data-add="${kit.id}">Add to cart</button>
+        <button class="add-button" type="button" data-add="${escapeHtml(kit.id)}">Add to cart</button>
       </div>
     </article>`;
   }).join("");
@@ -70,7 +71,7 @@ function applyStoreSettings() {
   if (brand) {
     const words = storeSettings.name.trim().split(/\s+/);
     if (words.length > 1) {
-      brand.innerHTML = `${words.slice(0, -1).join(" ").toUpperCase()} <b>${words.at(-1).toUpperCase()}</b>`;
+        brand.innerHTML = `${escapeHtml(words.slice(0, -1).join(" ").toUpperCase())} <b>${escapeHtml(words.at(-1).toUpperCase())}</b>`;
     } else {
       brand.textContent = words[0].toUpperCase();
     }
@@ -109,12 +110,14 @@ function renderAdmin() {
 function openAdmin() {
   cartPanel.classList.remove("open");
   modal.classList.remove("open");
+  document.getElementById("ownerLogin").hidden = isOwner;
+  document.getElementById("ownerTools").hidden = !isOwner;
   adminPanel.classList.add("open");
   adminPanel.setAttribute("aria-hidden", "false");
   overlay.classList.add("open");
   document.body.classList.add("locked");
-  renderAdmin();
-  document.getElementById("closeAdmin").focus();
+  if (isOwner) renderAdmin();
+  document.getElementById(isOwner ? "closeAdmin" : "ownerEmail").focus();
 }
 
 function renderCart() {
@@ -130,9 +133,9 @@ function renderCart() {
   } else {
     container.innerHTML = cart.map(kit => `<div class="cart-row">
       <div class="cart-thumb">${icons[kit.icon]}</div>
-      <div><h4>${kit.name}</h4><span>FFA Kit</span></div>
+      <div><h4>${escapeHtml(kit.name)}</h4><span>FFA Kit</span></div>
       <strong>$${kit.price.toFixed(2)}</strong>
-      <button class="remove-item" type="button" data-remove="${kit.id}" aria-label="Remove ${kit.name}">×</button>
+      <button class="remove-item" type="button" data-remove="${escapeHtml(kit.id)}" aria-label="Remove ${escapeHtml(kit.name)}">×</button>
     </div>`).join("");
   }
 }
@@ -145,12 +148,118 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
 }
 
+function validateStoreData(data) {
+  if (!data || !data.settings || !Array.isArray(data.kits) || data.kits.length > 100) {
+    throw new Error("The saved store data has an invalid format.");
+  }
+  const nextKits = data.kits.map(kit => {
+    if (!kit || typeof kit.id !== "string" || typeof kit.name !== "string"
+      || typeof kit.tagline !== "string" || typeof kit.badge !== "string"
+      || typeof kit.price !== "number" || !Number.isFinite(kit.price) || kit.price < 0
+      || !["popular", "premium"].includes(kit.category)) {
+      throw new Error("A saved kit has invalid information.");
+    }
+    return {
+      id: kit.id,
+      name: kit.name.slice(0, 20),
+      tagline: kit.tagline.slice(0, 30),
+      badge: kit.badge.slice(0, 12),
+      price: kit.price,
+      category: kit.category,
+      glow: typeof kit.glow === "string" && /^rgba\([\d., %]+\)$/.test(kit.glow) ? kit.glow : "rgba(212,255,63,.13)",
+      icon: Object.hasOwn(icons, kit.icon) ? kit.icon : "sword"
+    };
+  });
+  if (typeof data.settings.name !== "string" || typeof data.settings.heroTitle !== "string") {
+    throw new Error("The saved store settings have an invalid format.");
+  }
+  return {
+    kits: nextKits,
+    settings: {
+      name: data.settings.name.slice(0, 30),
+      heroTitle: data.settings.heroTitle.slice(0, 30)
+    }
+  };
+}
+
+async function initializeFirebase() {
+  const authStatus = document.getElementById("authStatus");
+  if (!firebaseConfigured) {
+    authStatus.textContent = "Firebase is not configured yet. Owner sign-in is unavailable.";
+    return;
+  }
+
+  try {
+    const appSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js");
+    const authSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
+    const firestoreSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+    const app = appSdk.initializeApp(firebaseConfig);
+    firebaseAuth = authSdk.getAuth(app);
+    firebaseDb = firestoreSdk.getFirestore(app);
+
+    authSdk.onAuthStateChanged(firebaseAuth, user => {
+      isOwner = Boolean(user && user.uid === ownerUid);
+      document.getElementById("adminButton").textContent = isOwner ? "Edit kits" : "Owner sign in";
+      document.getElementById("ownerLogin").hidden = isOwner;
+      document.getElementById("ownerTools").hidden = !isOwner;
+      if (isOwner) {
+        document.getElementById("ownerIdentity").textContent = user.email || "Owner account";
+        authStatus.textContent = "";
+      } else if (user) {
+        authStatus.textContent = "This account does not have owner access.";
+      }
+    });
+
+    const storeRef = firestoreSdk.doc(firebaseDb, "storefront", "public");
+    const snapshot = await firestoreSdk.getDoc(storeRef);
+    if (snapshot.exists()) {
+      const saved = validateStoreData(snapshot.data());
+      kits = saved.kits;
+      storeSettings = saved.settings;
+      applyStoreSettings();
+      renderKits();
+      renderCart();
+    }
+  } catch (error) {
+    authStatus.textContent = `Firebase setup error: ${error.message}`;
+    showToast("Store settings could not be loaded");
+  }
+}
+
 renderKits();
 renderCart();
 applyStoreSettings();
 
 document.getElementById("adminButton").addEventListener("click", openAdmin);
 document.getElementById("closeAdmin").addEventListener("click", closeAll);
+
+document.getElementById("ownerLogin").addEventListener("submit", async event => {
+  event.preventDefault();
+  const authStatus = document.getElementById("authStatus");
+  if (!firebaseAuth) {
+    authStatus.textContent = "Firebase is not ready. Check the Firebase configuration.";
+    return;
+  }
+  const email = document.getElementById("ownerEmail").value.trim();
+  const password = document.getElementById("ownerPassword").value;
+  try {
+    const authSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
+    await authSdk.signInWithEmailAndPassword(firebaseAuth, email, password);
+    document.getElementById("ownerPassword").value = "";
+  } catch {
+    authStatus.textContent = "Sign-in failed. Check the owner email and password.";
+  }
+});
+
+document.getElementById("ownerSignOut").addEventListener("click", async () => {
+  try {
+    const authSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
+    await authSdk.signOut(firebaseAuth);
+    closeAll();
+  } catch (error) {
+    document.getElementById("authStatus").textContent = `Could not sign out: ${error.message}`;
+  }
+});
 
 document.getElementById("addKit").addEventListener("click", () => {
   const number = kits.length + 1;
@@ -180,7 +289,11 @@ document.getElementById("adminKitList").addEventListener("click", event => {
   showToast("Kit removed — save changes");
 });
 
-document.getElementById("saveAdmin").addEventListener("click", () => {
+document.getElementById("saveAdmin").addEventListener("click", async () => {
+  if (!isOwner || !firebaseDb) {
+    document.getElementById("authStatus").textContent = "Owner sign-in is required to save changes.";
+    return;
+  }
   storeSettings.name = document.getElementById("storeName").value.trim() || defaultStore.name;
   storeSettings.heroTitle = document.getElementById("heroTitle").value.trim() || defaultStore.heroTitle;
 
@@ -198,23 +311,34 @@ document.getElementById("saveAdmin").addEventListener("click", () => {
     if (Number.isFinite(price) && price >= 0) kits[index].price = price;
   });
 
-  localStorage.setItem("legacy-ffa-store", JSON.stringify({ settings: storeSettings, kits }));
-  applyStoreSettings();
-  renderKits(document.querySelector("[data-filter].active")?.dataset.filter || "all");
-  renderCart();
-  closeAll();
-  showToast("Store changes saved");
+  try {
+    const firestoreSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+    await firestoreSdk.setDoc(firestoreSdk.doc(firebaseDb, "storefront", "public"), { settings: storeSettings, kits });
+    applyStoreSettings();
+    renderKits(document.querySelector("[data-filter].active")?.dataset.filter || "all");
+    renderCart();
+    closeAll();
+    showToast("Store changes saved");
+  } catch (error) {
+    document.getElementById("ownerToolStatus").textContent = `Could not save changes: ${error.message}`;
+  }
 });
 
-document.getElementById("resetAdmin").addEventListener("click", () => {
-  localStorage.removeItem("legacy-ffa-store");
+document.getElementById("resetAdmin").addEventListener("click", async () => {
+  if (!isOwner || !firebaseDb) return;
   kits = defaultKits.map(kit => ({ ...kit }));
   storeSettings = { ...defaultStore };
-  applyStoreSettings();
-  renderAdmin();
-  renderKits("all");
-  document.querySelectorAll("[data-filter]").forEach(button => button.classList.toggle("active", button.dataset.filter === "all"));
-  showToast("Defaults restored");
+  try {
+    const firestoreSdk = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+    await firestoreSdk.setDoc(firestoreSdk.doc(firebaseDb, "storefront", "public"), { settings: storeSettings, kits });
+    applyStoreSettings();
+    renderAdmin();
+    renderKits("all");
+    document.querySelectorAll("[data-filter]").forEach(button => button.classList.toggle("active", button.dataset.filter === "all"));
+    showToast("Defaults restored");
+  } catch (error) {
+    document.getElementById("ownerToolStatus").textContent = `Could not reset store: ${error.message}`;
+  }
 });
 
 document.querySelectorAll("[data-filter]").forEach(button => {
@@ -289,3 +413,5 @@ document.getElementById("checkoutForm").addEventListener("submit", event => {
   });
   window.location.href = `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
 });
+
+initializeFirebase();

@@ -29,7 +29,7 @@
       <span>Cart</span>
       <b id="cartCount">0</b>
     </button>
-    <button class="admin-button" id="adminButton" type="button" aria-label="Open store editor">Edit</button>
+    <button class="admin-button" id="adminButton" type="button" aria-label="Owner sign in">Owner sign in</button>
   </header>
 
   <main>
@@ -125,10 +125,22 @@
 
   <aside class="admin-panel" id="adminPanel" aria-label="Store editor" aria-hidden="true">
     <div class="cart-header">
-      <div><span>Store editor</span><b>Changes save locally</b></div>
+      <div><span>Owner access</span><b>Private store management</b></div>
       <button id="closeAdmin" type="button" aria-label="Close store editor">×</button>
     </div>
-    <div class="admin-body">
+    <form class="owner-login" id="ownerLogin">
+      <p>Sign in with the owner account to edit this store.</p>
+      <label for="ownerEmail">Owner email</label>
+      <input id="ownerEmail" type="email" autocomplete="username" required>
+      <label for="ownerPassword">Password</label>
+      <input id="ownerPassword" type="password" autocomplete="current-password" required>
+      <button class="checkout-button" type="submit">Sign in <span>→</span></button>
+      <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
+    </form>
+    <div class="owner-tools" id="ownerTools" hidden>
+      <div class="owner-session"><span id="ownerIdentity"></span><button id="ownerSignOut" type="button">Sign out</button></div>
+      <p class="auth-status owner-tool-status" id="ownerToolStatus" role="status" aria-live="polite"></p>
+      <div class="admin-body">
       <label for="storeName">Store name</label>
       <input id="storeName" type="text" maxlength="30" value="LEGACY FFA">
       <label for="heroTitle">Hero title</label>
@@ -139,6 +151,7 @@
     <div class="admin-footer">
       <button class="checkout-button" id="saveAdmin" type="button">Save changes <span>→</span></button>
       <button class="reset-button" id="resetAdmin" type="button">Reset to defaults</button>
+      </div>
     </div>
   </aside>
 
@@ -162,6 +175,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite">Added to cart</div>
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

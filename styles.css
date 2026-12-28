@@ -179,6 +179,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .admin-panel { position:fixed; z-index:40; right:0; top:0; bottom:0; width:min(460px,100vw); background:#101214; border-left:1px solid var(--line); transform:translateX(100%); transition:.35s cubic-bezier(.7,0,.2,1); display:flex; flex-direction:column; }
 .admin-panel.open { transform:translateX(0); }
 .admin-body { flex:1; overflow:auto; padding:24px; }
+.owner-login { padding:24px; }
+.owner-login p { color:#858988; font-size:12px; line-height:1.6; margin:0 0 18px; }
+.owner-login label { display:block; margin:18px 0 7px; color:#aaaead; text-transform:uppercase; font-size:9px; letter-spacing:1px; font-weight:900; }
+.owner-login input { width:100%; height:42px; background:#0b0c0d; border:1px solid #303332; color:white; padding:0 11px; outline:none; }
+.owner-login input:focus { border-color:var(--lime); }
+.owner-login .checkout-button { margin-top:20px; }
+.owner-login .auth-status { min-height:18px; margin:12px 0 0; color:var(--lime); }
+.owner-tools[hidden] { display:none; }
+.owner-tools { display:flex; flex:1; min-height:0; flex-direction:column; }
+.owner-session { min-height:54px; padding:0 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; color:#858988; font-size:10px; }
+.owner-session button { border:1px solid var(--line); background:transparent; color:#aaa; padding:7px 10px; text-transform:uppercase; font-size:8px; cursor:pointer; }
+.owner-tool-status { margin:8px 24px 0; color:var(--orange); font-size:10px; }
 .admin-body label { display:block; margin:18px 0 7px; color:#aaaead; text-transform:uppercase; font-size:9px; letter-spacing:1px; font-weight:900; }
 .admin-body input { width:100%; height:42px; background:#0b0c0d; border:1px solid #303332; color:white; padding:0 11px; outline:none; }
 .admin-body input:focus { border-color:var(--lime); }
